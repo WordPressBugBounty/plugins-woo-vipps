@@ -3,14 +3,14 @@ Contributors: wphostingdev, everydayas, iverok, perwilhelmsen, nikolaidev, lasse
 Author: WP Hosting, Everyday AS
 Author URI: https://www.wp-hosting.no/
 Tags: woocommerce, vipps, mobilepay, recurring payments, subscriptions
-Version: 6.4.1
-Stable tag: 6.4.1
+Version: 6.4.2
+Stable tag: 6.4.2
 Requires at least: 6.3
 Tested up to: 7.1.4
 Requires PHP: 8.0
 Requires Plugins: woocommerce
 WC requires at least: 8.0.0
-WC tested up to: 11.2.1
+WC tested up to: 11.2.2
 License: MIT
 License URI: https://choosealicense.com/licenses/mit/
 Official Vipps MobilePay payment plugin for WooCommerce.
@@ -117,6 +117,10 @@ If you have questions, you can check our [FAQ](https://vippsmobilepay.com/vippsm
 This project is hosted on Github at: https://github.com/vippsas/vipps-woocommerce
 
 == Upgrade Notice ==
+Version 6.4.2
+Fix for 100% cpu-causing spin on the gutenberg checkout block
+Improved handling of migration of certain settings
+Fix for telephone-number transforms not working
 Version 6.4.1
 CSS fix for certain themes
 Fix for webhook handling in recurring
@@ -297,6 +301,11 @@ From version 1.1.13 you can also modify the javascript using the new WP hooks li
  * 'vippsStatusCheckErrorHandler' - A filter that should return function taking a statustext and an error object. It receives the default error handler, and is called when checking the order status with ajax for some reason ends up in an error.
 
 == Changelog ===
+= 2026-11-05 version 6.4.2  =
+Fix for 100% cpu-causing spin on the gutenberg checkout block - thanks to @svejor-gd on github for reporting
+Improved handling of migration of certain settings
+Fix for telephone-number transforms not working
+
 = 2026-11-03 version 6.4.1 =
 Fix for handling webhooks in recurring
 Fix for CSS in certain themes for the payment button

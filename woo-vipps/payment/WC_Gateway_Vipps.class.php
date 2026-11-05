@@ -140,6 +140,47 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
                 return null;
         }
     }
+
+    // Various setting migrations. LP 2026-11-05
+    private function maybe_migrate_settings() {
+        $this->migrate_keyset_with_country_detection();
+        $current = get_option('woocommerce_vipps_settings', array());
+        $new = null;
+
+        // Previously, certain settings were guarded by a "developermode" setting. We are removing
+        // that, but if it was off, we must turn off testmode too. IOK 2026-11-05
+        if (isset($current['developermode'])) {
+           $previous = $current['developermode'];
+           $new = $new ?: $current;
+           // Turn off testmode if devmode was off.
+           if ('no' === $previous) {
+               $new['testmode'] = 'no';
+           }
+           unset($new['developermode']);
+           $this->log(__("Migrating developermode settings", 'woo-vipps'));
+        }
+
+        // Migrate removed alternative 'none' for option 'singleproductexpress' to the new option 'express_singleproduct_enabled'.
+        // 'singleproductexpress' now specifies which products that support express generally, and 'express_singleproduct_enabled'
+        // is whether to show Express button on single product page/context specifically. LP 2026-09-29
+        if ('none' === ($current['singleproductexpress'] ?? null)) {
+            $new = $new ?: $current;
+            $new['singleproductexpress'] = 'all';
+            if (!isset($new['singleproductexpressarchives'])) {
+                $new['singleproductexpressarchives'] = 'no';
+            }
+            if (!isset($new['express_singleproduct_enabled'])) {
+                $new['express_singleproduct_enabled'] = 'no';
+            }
+           $this->log(__("Migrating single product express settings", 'woo-vipps'));
+        }
+    
+        if ($new) {
+           update_option('woocommerce_vipps_settings', $new);
+        }
+
+    }
+
     // Migrates the keysets to include the country setting if it's missing
     // This is an initial migration step to ensure the country setting is explicitly set.
     // We do this because we no longer want to automatically guess payment method name. NT-2024-10-15
@@ -170,7 +211,7 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
         $this->title = __('Vipps MobilePay','woo-vipps');
 
         $this->icon = plugins_url('img/vmp-logo.png',__FILE__);
-        $this->migrate_keyset_with_country_detection();
+        $this->maybe_migrate_settings();
         $this->init_form_fields();
         $this->init_settings();
 
@@ -1085,23 +1126,6 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
             // Therefore, set new one equal to 'cartexpress' IF it isn't set yet, so that the functionality stays the same for users. LP 2026-07-02
             if (!isset($current['express_show_in_checkout']) && isset($current['cartexpress'])) {
                 $default_express_show_in_checkout = $current['cartexpress'];
-            }
-
-            // Migrate removed alternative 'none' for option 'singleproductexpress' to the new option 'express_singleproduct_enabled'.
-            // 'singleproductexpress' now specifies which products that support express generally, and 'express_singleproduct_enabled'
-            // is whether to show Express button on single product page/context specifically. LP 2026-09-29
-            if ('none' === ($current['singleproductexpress'] ?? null)) {
-                $current['singleproductexpress'] = 'all';
-                $this->update_option('singleproductexpress', 'all');
-
-                $default_express_singleproduct_enabled = 'no';
-                // Need to save the option here too, cause next time this method runs, this branch won't run because we move the option away from 'none'. LP 2026-10-30
-                if (!isset($current['express_singleproduct_enabled'])) {
-                    $this->update_option('express_singleproduct_enabled', $default_express_singleproduct_enabled);
-                }
-
-                $current['singleproductexpressarchives'] = 'no';
-                $this->update_option('singleproductexpressarchives', 'no');
             }
         }
 
@@ -3059,20 +3083,14 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
                 break;
         }
         $phone = apply_filters('woo_vipps_canonicalize_checkout_phone', $phone, $address, $user);
+        $address['phoneNumber'] = $phone; // checkout
+        $address['mobileNumber'] = $phone; // epayment
 
         if (!isset($address['firstName']) or !$address['firstName']) {
             $address['firstName'] = $firstname;
         }
         if (!isset($address['lastName']) or !$address['lastName']) {
             $address['lastName'] = $lastname;
-        }
-        // checkout uses phonenumber
-        if (!isset($address['phoneNumber']) or !$address['phoneNumber']) {
-            $address['phoneNumber'] = $phone;
-        }
-        // epayment uses mobileNumber
-        if (!isset($address['mobileNumber']) or !$address['mobileNumber']) {
-            $address['mobileNumber'] = $phone;
         }
         if (!isset($address['email']) or !$address['email']) {
             $address['email'] = $email;
